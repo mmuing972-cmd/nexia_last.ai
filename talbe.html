@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HR Pro Dashboard | Employee Database</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* =========================================
+           1. CSS Variables & Theming (أساس الألوان)
+           ========================================= */
+        :root {
+            /* الوضع الفاتح (Light Mode) */
+            --bg-body: #f3f4f6;
+            --bg-card: #ffffff;
+            --text-primary: #111827;
+            --text-secondary: #6b7280;
+            --border-color: #e5e7eb;
+            --accent-color: #3b82f6; /* أزرق */
+            --header-bg: #f9fafb;
+            --hover-row: #f9fafb;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --input-bg: #ffffff;
+        }
+
+        /* الوضع الداكن (Dark Mode) */
+        .dark-mode {
+            --bg-body: #111827;
+            --bg-card: #1f2937;
+            --text-primary: #f9fafb;
+            --text-secondary: #9ca3af;
+            --border-color: #374151;
+            --accent-color: #60a5fa;
+            --header-bg: #1f2937; /* نفس لون الكارد */
+            --hover-row: #374151;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.5);
+            --input-bg: #111827;
+        }
+
+        /* =========================================
+           2. General Styles (التنسيقات العامة)
+           ========================================= */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-primary);
+            margin: 0;
+            padding: 20px;
+            transition: background-color 0.3s ease, color 0.3s ease;
+            direction: ltr; /* اجعلها rtl لو تريد واجهة عربية */
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* Header Section */
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+        }
+
+        .logo-area img {
+            height: 40px;
+            margin-right: 10px;
+        }
+
+        .logo-area h1 {
+            margin: 0;
+            font-size: 1.5rem;
+            font-weight: 700;
+            letter-spacing: -0.025em;
+        }
+
+        .logo-area span {
+            color: var(--accent-color);
+        }
+
+        /* Theme Toggle Button */
+        .theme-btn {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s;
+            box-shadow: var(--shadow);
+        }
+        .theme-btn:hover {
+            border-color: var(--accent-color);
+        }
+
+        /* Search Section */
+        .controls-card {
+            background-color: var(--bg-card);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            margin-bottom: 24px;
+            border: 1px solid var(--border-color);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .search-wrapper {
+            flex: 1;
+            min-width: 300px;
+            position: relative;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 12px 16px;
+            padding-left: 40px; /* مكان للأيقونة */
+            font-size: 1rem;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background-color: var(--input-bg);
+            color: var(--text-primary);
+            outline: none;
+            transition: border-color 0.2s;
+            box-sizing: border-box;
+        }
+
+        .search-input:focus {
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-secondary);
+            font-size: 1.2rem;
+        }
+
+        .stats {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        /* Table Section */
+        .table-container {
+            background-color: var(--bg-card);
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border-color);
+            overflow: hidden; /* للكورنر */
+            overflow-x: auto; /* للموبايل */
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        thead {
+            background-color: var(--header-bg);
+            border-bottom: 2px solid var(--border-color);
+        }
+
+        th {
+            padding: 16px;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-secondary);
+            font-weight: 600;
+            position: sticky; /* رأس الجدول يثبت عند النزول */
+            top: 0;
+            background-color: var(--bg-card); /* لمنع الشفافية عند التثبيت */
+            z-index: 10;
+        }
+
+        td {
+            padding: 16px;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            vertical-align: middle; /* محاذاة عمودية */
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover {
+            background-color: var(--hover-row);
+        }
+
+        /* Badges & Tags */
+        .id-badge {
+            font-family: 'Courier New', monospace;
+            font-weight: 700;
+            color: var(--accent-color);
+            background: rgba(59, 130, 246, 0.1);
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+        }
+
+        .dept-badge {
+            padding: 4px 10px;
+            border-radius: 99px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            display: inline-block;
+        }
+
+        /* Employee Avatar */
+        .employee-info {
+            display: flex;
+            align-items: center;
+        }
+        .avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            margin-right: 12px;
+            border: 2px solid var(--border-color);
+        }
+
+        /* Department Colors */
+        .dept-Eng { background: #dbeafe; color: #1e40af; } /* Blue */
+        .dept-IT { background: #dcfce7; color: #166534; }  /* Green */
+        .dept-HR { background: #fce7f3; color: #9d174d; }  /* Pink */
+        .dept-Mgt { background: #ffedd5; color: #9a3412; } /* Orange */
+        .dept-Acc { background: #f3e8ff; color: #6b21a8; } /* Purple */
+
+        /* تعديلات ألوان البادج في الدارك مود لتبقى مقروءة */
+        .dark-mode .dept-Eng { background: #1e3a8a; color: #dbeafe; }
+        .dark-mode .dept-IT { background: #14532d; color: #dcfce7; }
+        .dark-mode .dept-HR { background: #831843; color: #fce7f3; }
+        .dark-mode .dept-Mgt { background: #7c2d12; color: #ffedd5; }
+        .dark-mode .dept-Acc { background: #581c87; color: #f3e8ff; }
+
+        /* Animation */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        tbody tr {
+            animation: fadeIn 0.3s ease forwards;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="top-bar">
+            <div class="logo-area">
+                
+
+[Image of HR Pro logo]
+
+                <h1>HR<span>.System</span></h1>
+            </div>
+            <button id="themeToggle" class="theme-btn">
+                <span id="themeIcon">🌙</span> 
+                <span id="themeText">Dark Mode</span>
+            </button>
+        </div>
+
+        <div class="controls-card">
+            <div class="search-wrapper">
+                <span class="search-icon">🔍</span>
+                <input type="text" id="searchInput" class="search-input" placeholder="Search by Name, ID, Location, or Job...">
+            </div>
+            <div class="stats" id="countDisplay">Initializing Database...</div>
+        </div>
+
+        <div class="table-container">
+            <table id="employeeTable">
+                <thead>
+                    <tr>
+                        <th>Job ID</th>
+                        <th>Employee Name</th>
+                        <th>Location</th>
+                        <th>Department</th>
+                        <th>Sub-Specialty</th>
+                        <th>Level</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    </tbody>
+            </table>
+        </div>
+    </div>
+
+<script>
+    // ==========================================
+    // 1. Theme Logic (الوضع الليلي)
+    // ==========================================
+    const themeBtn = document.getElementById('themeToggle');
+    const themeIcon = document.getElementById('themeIcon');
+    const themeText = document.getElementById('themeText');
+    const body = document.body;
+
+    // Check Local Storage on Load
+    if (localStorage.getItem('theme') === 'dark') {
+        enableDarkMode();
+    }
+
+    themeBtn.addEventListener('click', () => {
+        if (body.classList.contains('dark-mode')) {
+            disableDarkMode();
+        } else {
+            enableDarkMode();
+        }
+    });
+
+    function enableDarkMode() {
+        body.classList.add('dark-mode');
+        localStorage.setItem('theme', 'dark');
+        themeIcon.textContent = "☀️";
+        themeText.textContent = "Light Mode";
+    }
+
+    function disableDarkMode() {
+        body.classList.remove('dark-mode');
+        localStorage.setItem('theme', 'light');
+        themeIcon.textContent = "🌙";
+        themeText.textContent = "Dark Mode";
+    }
+
+    // ==========================================
+    // 2. Data Generation Logic
+    // ==========================================
+    const LOCATIONS = {1: "Riyadh", 2: "Jeddah", 3: "Dammam", 4: "Neom"};
+    const MAJORS = {1: "Engineering", 2: "Management", 3: "Accounting", 4: "IT", 5: "HR"};
+    const LEVELS = {1: "CEO", 2: "Director", 3: "Manager", 4: "Senior", 5: "Junior"};
+    
+    const SUB_MAJORS = {
+        1: [[11, "Civil"], [12, "Architecture"], [13, "Electrical"]],
+        2: [[21, "Marketing"], [22, "Operations"], [23, "Planning"]],
+        3: [[31, "Audit"], [32, "Tax"], [33, "Costing"]],
+        4: [[41, "Development"], [42, "Network"], [43, "Security"]],
+        5: [[51, "Recruitment"], [52, "Payroll"], [53, "Training"]]
+    };
+
+    // صور افتراضية للموظفين
+    const AVATARS = [
+        "https://i.pravatar.cc/150?img=1",
+        "https://i.pravatar.cc/150?img=2",
+        "https://i.pravatar.cc/150?img=3",
+        "https://i.pravatar.cc/150?img=4",
+        "https://i.pravatar.cc/150?img=5",
+        "https://i.pravatar.cc/150?img=6",
+        "https://i.pravatar.cc/150?img=7",
+        "https://i.pravatar.cc/150?img=8"
+    ];
+
+    let employeesDB = [];
+
+    function getRandomInt(min, max) {
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function getRandomItem(arr) {
+        return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function generateData() {
+        employeesDB = [];
+        for (let i = 1; i <= 100; i++) {
+            const year = getRandomInt(2015, 2025);
+            const locId = getRandomInt(1, 4);
+            const majorId = getRandomInt(1, 5);
+            const levelId = getRandomInt(1, 5);
+            
+            const subMajorTuple = getRandomItem(SUB_MAJORS[majorId]);
+            const subId = subMajorTuple[0];
+            const subName = subMajorTuple[1];
+
+            const yy = year.toString().slice(-2);
+            const seq = i.toString().padStart(3, '0');
+            const empId = `${yy}${locId}${majorId}${levelId}${subId}${seq}`;
+            
+            // اختيار صورة عشوائية
+            const avatar = getRandomItem(AVATARS);
+
+            employeesDB.push({
+                id: empId,
+                name: `Employee ${seq}`,
+                avatar: avatar,
+                year: year,
+                location: LOCATIONS[locId],
+                major: MAJORS[majorId],
+                sub_major: subName,
+                level: LEVELS[levelId],
+                searchText: `${empId} employee ${seq} ${LOCATIONS[locId]} ${MAJORS[majorId]} ${subName} ${LEVELS[levelId]}`.toLowerCase()
+            });
+        }
+        renderTable(employeesDB);
+    }
+
+    // ==========================================
+    // 3. Render & UI Logic
+    // ==========================================
+    function renderTable(data) {
+        const tbody = document.querySelector("#employeeTable tbody");
+        const countDisplay = document.getElementById("countDisplay");
+        tbody.innerHTML = "";
+
+        if (data.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding: 30px; color: var(--text-secondary);">No results found matching your search.</td></tr>`;
+            countDisplay.textContent = `0 employees found`;
+            return;
+        }
+
+        data.forEach(emp => {
+            const row = document.createElement("tr");
+            
+            // Determine Department Class for Coloring
+            let deptClass = "";
+            if (emp.major.includes("Eng")) deptClass = "dept-Eng";
+            else if (emp.major.includes("IT")) deptClass = "dept-IT";
+            else if (emp.major.includes("HR")) deptClass = "dept-HR";
+            else if (emp.major.includes("Manage")) deptClass = "dept-Mgt";
+            else deptClass = "dept-Acc";
+
+            row.innerHTML = `
+                <td><span class="id-badge">${emp.id}</span></td>
+                <td style="font-weight: 500;">
+                    <div class="employee-info">
+                        <img src="${emp.avatar}" alt="Avatar" class="avatar">
+                        ${emp.name}
+                    </div>
+                </td>
+                <td>${emp.location}</td>
+                <td><span class="dept-badge ${deptClass}">${emp.major}</span></td>
+                <td>${emp.sub_major}</td>
+                <td>${emp.level}</td>
+            `;
+            tbody.appendChild(row);
+        });
+
+        countDisplay.textContent = `Showing ${data.length} employees`;
+    }
+
+    // ==========================================
+    // 4. Search Logic
+    // ==========================================
+    document.getElementById("searchInput").addEventListener("keyup", function(e) {
+        const query = e.target.value.toLowerCase();
+        const terms = query.split(" ").filter(t => t.trim() !== "");
+
+        if (terms.length === 0) {
+            renderTable(employeesDB);
+            return;
+        }
+
+        const filtered = employeesDB.filter(emp => {
+            return terms.every(term => emp.searchText.includes(term));
+        });
+
+        renderTable(filtered);
+    });
+
+    // Initialize
+    generateData();
+
+</script>
+</body>
+</html>

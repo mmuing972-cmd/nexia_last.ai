@@ -1,0 +1,55 @@
+name: smart_todo_app
+description: The Ultimate Single-File Flutter App
+publish_to: 'none'
+version: 2.0.1
+
+environment:
+  sdk: '>=3.2.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  
+  # State & Data
+  flutter_riverpod: ^2.5.1
+  isar: ^3.1.0
+  isar_flutter: ^3.1.0
+  path_provider: ^2.1.2
+  shared_preferences: ^2.2.2
+  
+  # UI & UX
+  flutter_animate: ^4.5.0
+  google_fonts: ^6.1.0
+  
+  # Utils
+  uuid: ^4.3.3
+  intl: ^0.19.0 # Reverting manual 0.20.2 force if it causes issues, but let's try ^0.19.0 as typically Flutter allows it, or if SDK forces 0.20.2, I will use that. User said SDK has 0.20.2. Let's try `any` or strict match if needed. Actually, let's stick to ^0.19.0 to see if it resolves, OR better yet: 
+  # If the user said "smart_todo_app depends on intl 0.20.2 from sdk", then I MUST use compatible version.
+  # But often it's safer to use:
+  intl: any  # Updated to resolve conflict
+  
+  # Features
+  hijri: ^3.0.0
+  adhan: ^2.0.0
+  speech_to_text: ^6.6.1
+  audioplayers: ^6.0.0
+  share_plus: ^10.0.0
+  screenshot: ^3.0.0
+  
+  # Code Generation
+  freezed_annotation: ^2.4.1
+  json_annotation: ^4.8.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.1
+  build_runner: ^2.4.8
+  freezed: ^2.4.7
+  json_serializable: ^6.7.1
+  isar_generator: ^3.1.0
+
+flutter:
+  uses-material-design: true

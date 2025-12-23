@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexia.ai | Premium AI Experience</title>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+        rel="stylesheet">
+
+    <!-- Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Markdown & Syntax Highlighting -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark-reasonable.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+
+    <!-- Google Generative AI SDK -->
+    <script type="importmap">
+      {
+        "imports": {
+          "@google/generative-ai": "https://esm.run/@google/generative-ai@0.13.0"
+        }
+      }
+    </script>
+
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Background Effects -->
+        <div class="bg-gradient-1"></div>
+        <div class="bg-gradient-2"></div>
+        <div class="bg-overlay"></div>
+
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <div class="logo-icon">
+                        <i data-lucide="sparkles"></i>
+                    </div>
+                    <span>Nexia.ai</span>
+                </div>
+                <button class="icon-btn" id="new-chat-btn" title="New Chat">
+                    <i data-lucide="plus"></i>
+                </button>
+            </div>
+
+            <div class="history-list" id="history-list">
+                <!-- History items will be injected here -->
+                <div class="history-item active">
+                    <i data-lucide="message-square"></i>
+                    <span>Welcome to Nexia</span>
+                </div>
+            </div>
+
+            <div class="sidebar-footer">
+                <button class="settings-btn" id="settings-btn">
+                    <i data-lucide="settings"></i>
+                    <span>Settings</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Chat Area -->
+        <main class="chat-area">
+            <header class="chat-header">
+                <button class="icon-btn mobile-menu-btn" id="mobile-menu-btn">
+                    <i data-lucide="menu"></i>
+                </button>
+                <div class="model-selector">
+                    <span class="model-name">Gemini Pro</span>
+                    <i data-lucide="chevron-down" class="xs-icon"></i>
+                </div>
+            </header>
+
+            <div class="messages-container" id="messages-container">
+                <!-- Welcome Message -->
+                <div class="message ai-message">
+                    <div class="avatar ai-avatar">
+                        <i data-lucide="bot"></i>
+                    </div>
+                    <div class="message-content">
+                        <p>Hello! I'm <strong>Nexia</strong>. How can I help you realize your ideas to life today?</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="input-area">
+                <div class="input-wrapper">
+                    <button class="icon-btn attach-btn" id="attach-btn" title="Upload Image">
+                        <i data-lucide="image"></i>
+                    </button>
+                    <input type="file" id="image-input" accept="image/*" hidden>
+
+                    <textarea id="prompt-input" placeholder="Message Nexia..." rows="1"></textarea>
+
+                    <button class="send-btn" id="send-btn" disabled>
+                        <i data-lucide="send-horizontal"></i>
+                    </button>
+                </div>
+                <div class="footer-text">
+                    Nexia.ai may display inaccurate info, including about people, so double-check its responses.
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Settings Modal -->
+    <div class="modal-backdrop" id="settings-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>Settings</h2>
+                <button class="icon-btn close-modal-btn">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            <div class="modal-content">
+                <div class="form-group">
+                    <label for="api-key-input">Google Gemini API Key</label>
+                    <div class="input-with-icon">
+                        <i data-lucide="key" class="input-icon"></i>
+                        <input type="password" id="api-key-input" placeholder="Paste your API key here">
+                    </div>
+                    <p class="helper-text">Your key is stored locally in your browser.</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-primary" id="save-settings-btn">Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast" id="toast">Settings Saved</div>
+
+    <script type="module">
+        import { GoogleGenerativeAI } from "@google/generative-ai";
+
+        // --- API Logic ---
+        let genAI = null;
+        // --- API Logic (Raw Fetch Helper) ---
+        async function sendMessageToGemini(apiKey, history, message, imageFile = null) {
+            if (!apiKey || apiKey.length < 10) {
+                throw new Error("Invalid API Key. Please Settings to check it.");
+            }
+
+            // Dictionary of fallback models if discovery fails
+            let selectedModel = "gemini-1.5-flash";
+
+            // --- DYNAMIC DISCOVERY ---
+            // 1. Fetch the list of models available to this specific API Key
+            try {
+                const discoveryUrl = `https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`;
+                const listResp = await fetch(discoveryUrl);
+
+                if (!listResp.ok) {
+                    // If we can't even list models, the Key is likely invalid or API is disabled.
+                    // We will throw specifically here to save time.
+                    const errText = await listResp.text();
+                    throw new Error(`Invalid API Key or API Disabled (${listResp.status}): ${errText}`);
+                }
+
+                const data = await listResp.json();
+                if (data.models) {
+                    // Filter for models that support 'generateContent'
+                    // We prioritize 'gemini' models.
+                    const validModels = data.models.filter(m =>
+                        m.supportedGenerationMethods &&
+                        m.supportedGenerationMethods.includes("generateContent") &&
+                        m.name.includes("gemini")
+                    );
+
+                    if (validModels.length > 0) {
+                        // Sort to prefer 'flash' or 'pro' if multiple exist, or just take the first one.
+                        // We'll prefer '1.5-flash' then '1.5-pro' then '1.0-pro'
+                        const preferred = validModels.find(m => m.name.includes("1.5-flash")) ||
+                            validModels.find(m => m.name.includes("1.5-pro")) ||
+                            validModels.find(m => m.name.includes("pro")) ||
+                            validModels[0];
+
+                        // The API returns "models/gemini-...", we strip "models/" prefix for the generate call if needed, 
+                        // BUT standard usage often accepts it. Let's strip it to be safe as per previous patterns.
+                        selectedModel = preferred.name.replace("models/", "");
+                        console.log(`Auto-discovered best model: ${selectedModel}`);
+                    }
+                }
+            } catch (discoveryErr) {
+                console.warn("Model discovery failed, using fallback:", discoveryErr);
+                // If discovery failed due to auth, we should rethrow to show user
+                if (discoveryErr.message.includes("Invalid API Key")) throw discoveryErr;
+            }
+
+            // Prepare contents once. 
+            // Note: 'history' already has roles 'user' and 'model' correctly set from the main function.
+            const contents = history.map(msg => ({
+                role: msg.role,
+                parts: msg.parts
+            }));
+
+            // Add new message
+            const newParts = [{ text: message }];
+            if (imageFile) {
+                const base64Data = await fileToBase64(imageFile);
+                newParts.push({
+                    inlineData: {
+                        mimeType: imageFile.type,
+                        data: base64Data
+                    }
+                });
+            }
+            contents.push({ role: "user", parts: newParts });
+
+            // --- GENERATE CONTENT ---
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${selectedModel}:streamGenerateContent?key=${apiKey}`;
+
+            let response;
+            try {
+                response = await fetch(url, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ contents: contents })
+                });
+            } catch (netErr) {
+                throw new Error("Network/Connection Error. Check internet or CORS blocking.");
+            }
+
+            if (!response) {
+                throw new Error("Connection failed. Check internet.");
+            }
+
+            if (!response.ok) {
+                let errorMsg = response.statusText;
+
+                // Special handling for 429 (Too Many Requests) or 503 (Overloaded)
+                if (response.status === 429) {
+                    throw new Error("🚀 Speed Limit! You are typing too fast for the free plan. Please wait 10-30 seconds.");
+                }
+                if (response.status === 503) {
+                    throw new Error("🤖 AI Overloaded. Google's servers are busy. Try again in a minute.");
+                }
+
+                try {
+                    const errorData = await response.json();
+                    if (errorData.error && errorData.error.message) {
+                        errorMsg = errorData.error.message;
+                    } else {
+                        errorMsg = JSON.stringify(errorData);
+                    }
+                } catch (e) {
+                    const text = await response.text();
+                    if (text) errorMsg = text;
+                }
+                throw new Error(`API Error (${response.status}) [${selectedModel}]: ${errorMsg}`);
+            }
+
+            // Create a fake stream object to match existing logic
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder();
+
+            return {
+                [Symbol.asyncIterator]: async function* () {
+                    let buffer = "";
+                    while (true) {
+                        const { done, value } = await reader.read();
+                        if (done) break;
+
+                        buffer += decoder.decode(value, { stream: true });
+                        const lines = buffer.split("\n");
+                        buffer = lines.pop(); // Keep incomplete line
+
+                        for (const line of lines) {
+                            if (line.startsWith("data: ")) {
+                                const jsonStr = line.slice(6);
+                                if (jsonStr === "[DONE]") continue;
+                                try {
+                                    const data = JSON.parse(jsonStr);
+                                    if (data.candidates && data.candidates[0].content) {
+                                        const text = data.candidates[0].content.parts[0].text;
+                                        if (text) yield { text: () => text };
+                                    }
+                                } catch (e) { console.error("Parse error", e); }
+                            }
+                        }
+                    }
+                }
+            };
+        }
+
+        function fileToBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result.split(',')[1]);
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+
+
+        // --- Main App Logic ---
+        let conversationHistory = [];
+        let currentChatId = Date.now();
+        let chats = JSON.parse(localStorage.getItem('nexia_chats')) || [];
+        // OPTIONAL: Paste your key inside the quotes below to share with friends
+        let apiKey = localStorage.getItem('nexia_api_key') || "ضع_مفتاحك_هنا";
+        let selectedImage = null;
+
+        // DOM Elements
+        const messagesContainer = document.getElementById('messages-container');
+        const promptInput = document.getElementById('prompt-input');
+        const sendBtn = document.getElementById('send-btn');
+        const attachBtn = document.getElementById('attach-btn');
+        const imageInput = document.getElementById('image-input');
+        const settingsBtn = document.getElementById('settings-btn');
+        const settingsModal = document.getElementById('settings-modal');
+        const closeModalBtn = document.querySelector('.close-modal-btn');
+        const saveSettingsBtn = document.getElementById('save-settings-btn');
+        const apiKeyInput = document.getElementById('api-key-input');
+        const toast = document.getElementById('toast');
+        const inputWrapper = document.querySelector('.input-wrapper');
+        const newChatBtn = document.getElementById('new-chat-btn');
+        const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+        const sidebar = document.getElementById('sidebar');
+
+        // Initialization
+        document.addEventListener('DOMContentLoaded', () => {
+            loadChatHistory();
+            apiKeyInput.value = apiKey;
+
+            if (!apiKey) {
+                openSettings();
+            }
+
+            // Auto-resize textarea
+            promptInput.addEventListener('input', function () {
+                this.style.height = 'auto';
+                this.style.height = (this.scrollHeight) + 'px';
+                sendBtn.disabled = this.value.trim().length === 0;
+            });
+
+            // Enter to send
+            promptInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    handleSend();
+                }
+            });
+        });
+
+        // Event Listeners
+        sendBtn.addEventListener('click', handleSend);
+        attachBtn.addEventListener('click', () => imageInput.click());
+
+        imageInput.addEventListener('change', (e) => {
+            if (e.target.files && e.target.files[0]) {
+                selectedImage = e.target.files[0];
+                const existingPreview = document.querySelector('.image-preview');
+                if (existingPreview) existingPreview.remove();
+
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const preview = document.createElement('div');
+                    preview.className = 'image-preview';
+                    preview.innerHTML = `
+                        <img src="${e.target.result}" alt="Preview">
+                        <div class="remove-img-btn"><i data-lucide="x" style="width:12px"></i></div>
+                    `;
+                    inputWrapper.insertBefore(preview, promptInput);
+
+                    preview.querySelector('.remove-img-btn').addEventListener('click', () => {
+                        preview.remove();
+                        selectedImage = null;
+                        imageInput.value = '';
+                    });
+                    lucide.createIcons();
+                };
+                reader.readAsDataURL(selectedImage);
+            }
+        });
+
+        settingsBtn.addEventListener('click', openSettings);
+        closeModalBtn.addEventListener('click', closeSettings);
+        settingsModal.addEventListener('click', (e) => {
+            if (e.target === settingsModal) closeSettings();
+        });
+
+        saveSettingsBtn.addEventListener('click', () => {
+            const key = apiKeyInput.value.trim();
+            if (key) {
+                apiKey = key;
+                localStorage.setItem('nexia_api_key', apiKey);
+                showToast('API Key Saved');
+                closeSettings();
+            }
+        });
+
+        newChatBtn.addEventListener('click', () => {
+            currentChatId = Date.now();
+            conversationHistory = [];
+            messagesContainer.innerHTML = '';
+            appendMessage('ai', "Hello! I'm **Nexia**. How can I help you realize your ideas to life today?");
+            sidebar.classList.remove('open');
+        });
+
+        mobileMenuBtn.addEventListener('click', () => {
+            sidebar.classList.toggle('open');
+        });
+
+        async function handleSend() {
+            const text = promptInput.value.trim();
+            if ((!text && !selectedImage) || !apiKey) return;
+
+            // UI Updates
+            promptInput.value = '';
+            promptInput.style.height = 'auto';
+            sendBtn.disabled = true;
+
+            const existingPreview = document.querySelector('.image-preview');
+            if (existingPreview) existingPreview.remove();
+
+            appendMessage('user', text);
+            scrollToBottom(true);
+
+            const historyForApi = conversationHistory.map(msg => ({
+                role: msg.role === 'ai' ? 'model' : 'user',
+                parts: [{ text: msg.content }]
+            }));
+
+            const loadingId = appendLoadingMessage();
+
+            try {
+                let fullResponse = "";
+                const stream = await sendMessageToGemini(apiKey, historyForApi, text, selectedImage);
+
+                removeMessage(loadingId);
+                const responseId = appendMessage('ai', '');
+                // Force scroll when new message starts, so user sees it beginning
+                scrollToBottom(true);
+                const responseElement = document.getElementById(responseId).querySelector('.message-content');
+
+                let lastRenderTime = 0;
+                const THROTTLE_MS = 100; // Only render every 100ms to prevent UI freeze
+
+                for await (const chunk of stream) {
+                    const chunkText = chunk.text();
+                    fullResponse += chunkText;
+
+                    const now = Date.now();
+                    if (now - lastRenderTime > THROTTLE_MS) {
+                        responseElement.innerHTML = marked.parse(fullResponse);
+                        // Only highlight if there's a code block (simple check to save perf)
+                        if (fullResponse.includes('```')) {
+                            responseElement.querySelectorAll('pre code').forEach((block) => hljs.highlightElement(block));
+                        }
+                        lastRenderTime = now;
+                    }
+                }
+
+                // Final render to ensure everything is perfect
+                responseElement.innerHTML = marked.parse(fullResponse);
+                responseElement.querySelectorAll('pre code').forEach((block) => {
+                    hljs.highlightElement(block);
+                });
+
+                conversationHistory.push({ role: 'user', content: text });
+                conversationHistory.push({ role: 'ai', content: fullResponse });
+                saveCurrentChat(text);
+
+            } catch (error) {
+                removeMessage(loadingId);
+                appendMessage('ai', `**Error:** ${error.message}. Please check your API Key in settings.`);
+            } finally {
+                selectedImage = null;
+                imageInput.value = '';
+            }
+        }
+
+        function appendMessage(role, content) {
+            const id = 'msg-' + Date.now();
+            const div = document.createElement('div');
+            div.className = `message ${role}-message`;
+            div.id = id;
+
+            const avatarIcon = role === 'ai' ? 'bot' : 'user';
+            const avatarClass = role === 'ai' ? 'ai-avatar' : 'user-avatar';
+
+            const avatarHtml = `<div class="avatar ${avatarClass}"><i data-lucide="${avatarIcon}"></i></div>`;
+
+            div.innerHTML = `
+                ${role === 'ai' ? avatarHtml : ''}
+                <div class="message-content">${marked.parse(content)}</div>
+                ${role === 'user' ? avatarHtml : ''}
+            `;
+
+            messagesContainer.appendChild(div);
+            lucide.createIcons();
+            scrollToBottom();
+
+            div.querySelectorAll('pre code').forEach((block) => {
+                hljs.highlightElement(block);
+            });
+
+            return id;
+        }
+
+        function appendLoadingMessage() {
+            const id = 'loading-' + Date.now();
+            const div = document.createElement('div');
+            div.className = 'message ai-message';
+            div.id = id;
+            div.innerHTML = `
+                <div class="avatar ai-avatar"><i data-lucide="bot"></i></div>
+                <div class="message-content">
+                    <div style="display: flex; gap: 4px; padding: 10px 0;">
+                        <span class="dot" style="animation: bounce 1s infinite 0s">.</span>
+                        <span class="dot" style="animation: bounce 1s infinite 0.2s">.</span>
+                        <span class="dot" style="animation: bounce 1s infinite 0.4s">.</span>
+                    </div>
+                </div>
+            `;
+            messagesContainer.appendChild(div);
+            lucide.createIcons();
+            scrollToBottom();
+            return id;
+        }
+
+        function removeMessage(id) {
+            const el = document.getElementById(id);
+            if (el) el.remove();
+        }
+
+        // SMART SCROLLING: Only scroll if user is near bottom
+        function scrollToBottom(force = false) {
+            const threshold = 100; // pixels from bottom to consider "at bottom"
+            const isNearBottom = messagesContainer.scrollHeight - messagesContainer.scrollTop - messagesContainer.clientHeight <= threshold;
+
+            if (force || isNearBottom) {
+                messagesContainer.scrollTop = messagesContainer.scrollHeight;
+            }
+        }
+
+        function openSettings() {
+            settingsModal.classList.add('open');
+        }
+
+        function closeSettings() {
+            settingsModal.classList.remove('open');
+        }
+
+        function showToast(msg) {
+            toast.textContent = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        function loadChatHistory() {
+            const historyList = document.getElementById('history-list');
+            historyList.innerHTML = '';
+
+            chats.forEach(chat => {
+                const div = document.createElement('div');
+                div.className = `history-item ${chat.id === currentChatId ? 'active' : ''}`;
+                div.innerHTML = `<i data-lucide="message-square"></i><span>${chat.title}</span>`;
+                div.addEventListener('click', () => loadChat(chat.id));
+                historyList.appendChild(div);
+            });
+            lucide.createIcons();
+        }
+
+        function saveCurrentChat(firstMessage) {
+            const existingChat = chats.find(c => c.id === currentChatId);
+            if (!existingChat) {
+                const title = firstMessage.substring(0, 30) + (firstMessage.length > 30 ? '...' : '');
+                const newChat = { id: currentChatId, title, messages: conversationHistory };
+                chats.unshift(newChat);
+            } else {
+                existingChat.messages = conversationHistory;
+                chats = chats.filter(c => c.id !== currentChatId);
+                chats.unshift(existingChat);
+            }
+
+            localStorage.setItem('nexia_chats', JSON.stringify(chats));
+            loadChatHistory();
+        }
+
+        function loadChat(id) {
+            const chat = chats.find(c => c.id === id);
+            if (!chat) return;
+
+            currentChatId = chat.id;
+            conversationHistory = chat.messages || [];
+            messagesContainer.innerHTML = '';
+
+            conversationHistory.forEach(msg => {
+                appendMessage(msg.role, msg.content);
+            });
+
+            loadChatHistory();
+            if (window.innerWidth <= 768) {
+                sidebar.classList.remove('open');
+            }
+        }
+
+        lucide.createIcons();
+    </script>
+</body>
+
+</html>

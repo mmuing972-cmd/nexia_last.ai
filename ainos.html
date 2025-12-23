@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexia.Ai</title>
+    <meta name="description" content="Nexia.Ai - مساعدك الذكي الشخصي باللغة العربية.">
+    <link rel="icon" type="image/svg+xml"
+        href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>✨</text></svg>">
+    <link rel="stylesheet" href="style.css">
+    <!-- Ionicons -->
+    <script type="module" src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.esm.js"></script>
+    <script nomodule src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.js"></script>
+    <!-- Fonts -->
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;700&family=Tajawal:wght@300;400;500;700&display=swap"
+        rel="stylesheet">
+</head>
+
+<body class="chat-mode">
+
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <button id="newChatBtn" class="new-chat-btn">
+                    <ion-icon name="add-outline"></ion-icon> محادثة جديدة
+                </button>
+                <div class="search-filter-wrapper"
+                    style="position: relative; margin-top: 10px; display: flex; gap: 5px;">
+                    <div class="search-box" style="flex: 1; margin-top: 0;">
+                        <ion-icon name="search-outline"></ion-icon>
+                        <input type="text" id="searchInput" placeholder="بحث...">
+                    </div>
+                    <button id="filterBtn" class="filter-btn">
+                        <ion-icon name="filter-outline"></ion-icon>
+                    </button>
+
+                    <div class="filter-dropdown" id="filterDropdown">
+                        <button data-filter="all" class="active">الكل</button>
+                        <button data-filter="today">اليوم</button>
+                        <button data-filter="yesterday">الأمس</button>
+                    </div>
+                </div>
+
+
+                <button id="closeSidebar" class="close-sidebar-btn md-hidden">
+                    <ion-icon name="close-outline"></ion-icon>
+                </button>
+            </div>
+
+            <div class="history-list" id="historyList">
+                <!-- History Items go here -->
+            </div>
+
+            <div class="sidebar-footer">
+                <button id="openSettingsBtn" class="user-profile">
+                    <img src="https://ui-avatars.com/api/?name=User&background=3b82f6&color=fff" alt="User">
+                    <span>الإعدادات</span>
+                    <ion-icon name="settings-outline" style="margin-right: auto;"></ion-icon>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Chat Area -->
+        <main class="main-chat">
+            <div class="top-bar">
+                <button id="menuBtn" class="menu-btn">
+                    <ion-icon name="menu-outline"></ion-icon>
+                </button>
+                <div class="model-selector">
+                    Nexia.Ai
+                </div>
+                <div class="spacer"></div>
+            </div>
+
+            <div class="content-wrapper">
+                <div class="chat-container hidden" id="chatContainer">
+                    <!-- Messages -->
+                </div>
+
+                <div class="empty-state" id="emptyState">
+                    <img src="falcon_final.png" alt="Nexia Logo" class="falcon-img">
+                    <h1>Nexia.Ai</h1>
+                    <h2>كيف يمكنني مساعدتك اليوم؟</h2>
+
+                    <!-- Dynamic Suggestions -->
+                    <div class="suggestion-grid" id="suggestionGrid">
+                        <!-- Items injected by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <div class="input-area">
+                <div class="input-container">
+                    <button class="attach-btn" id="voiceBtn">
+                        <ion-icon name="mic-outline"></ion-icon>
+                    </button>
+                    <textarea id="topicInput" placeholder="أرسل رسالة لـ Nexia.Ai..."></textarea>
+                    <button id="generateBtn" disabled>
+                        <ion-icon name="arrow-up-outline"></ion-icon>
+                    </button>
+                </div>
+                <div class="disclaimer">
+                    هذا الذكاء الاصطناعي قد يخطئ. تأكد من المعلومات.
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Footer Bar -->
+    <div class="design-footer">
+        <div class="ticker-content">
+            <span>✨ تصميم فاخر</span>
+            <span class="separator">•</span>
+            <span>🚀 سرعة خيالية</span>
+            <span class="separator">•</span>
+            <span>🤖 ذكاء اصطناعي موثوق</span>
+            <span class="separator">•</span>
+            <span>🎨 واجهة احترافية</span>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div class="modal-overlay" id="settingsModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3>الإعدادات</h3>
+                <button id="closeSettings"><ion-icon name="close-outline"></ion-icon></button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>مفتاح API (Key)</label>
+                    <div class="input-with-icon">
+                        <ion-icon name="key-outline"></ion-icon>
+                        <input type="password" id="modalApiKey" placeholder="ألصق مفتاح Gemini هنا...">
+                    </div>
+                    <button id="testKeyBtn" class="btn-outline sm"
+                        style="margin-top:10px; width:100%; font-size:0.8rem;">
+                        <ion-icon name="pulse-outline"></ion-icon> اختبار الاتصال
+                    </button>
+                    <div id="testResult" style="margin-top:5px; font-size:0.8rem; display:none;"></div>
+                </div>
+
+                <div class="form-group">
+                    <label>تعليمات النظام (System Instructions)</label>
+                    <textarea id="systemInstruction" placeholder="مثال: أنت خبير برمجة..."></textarea>
+                </div>
+            </div>
+
+            <div class="modal-footer" style="justify-content: space-between;">
+                <button class="btn-outline" id="hardResetBtn" style="color: #ef4444; border-color: #ef4444;">حذف كل
+                    البيانات (Reset)</button>
+                <button class="btn-primary" id="saveSettingsBtn">حفظ التغييرات</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Create Project Modal -->
+    <div class="modal" id="projectModal">
+        <div class="modal-content project-modal-content">
+            <div class="modal-header">
+                <h3>Create project</h3>
+                <button id="closeProjectModal"><ion-icon name="close-outline"></ion-icon></button>
+            </div>
+
+            <div class="modal-body">
+                <div class="project-input-group">
+                    <input type="text" id="projectTitleInput" placeholder="Project Name (e.g. Copenhagen Trip)">
+                </div>
+
+                <div class="project-categories">
+                    <button class="cat-chip" data-cat="investing"><ion-icon name="cash-outline"></ion-icon>
+                        Investing</button>
+                    <button class="cat-chip" data-cat="homework"><ion-icon name="school-outline"></ion-icon>
+                        Homework</button>
+                    <button class="cat-chip" data-cat="writing"><ion-icon name="pencil-outline"></ion-icon>
+                        Writing</button>
+                    <button class="cat-chip" data-cat="health"><ion-icon name="fitness-outline"></ion-icon>
+                        Health</button>
+                    <button class="cat-chip" data-cat="travel"><ion-icon name="airplane-outline"></ion-icon>
+                        Travel</button>
+                    <button class="cat-chip" data-cat="coding"><ion-icon name="code-slash-outline"></ion-icon>
+                        Coding</button>
+                </div>
+
+                <div class="project-info-box">
+                    <ion-icon name="bulb-outline"></ion-icon>
+                    <p>Projects keep chats, files, and custom instructions in one place. Use them for ongoing work, or
+                        just to keep things tidy.</p>
+                </div>
+
+                <button id="confirmCreateProjectBtn" class="btn-primary create-project-btn">Create project</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+
+</html>

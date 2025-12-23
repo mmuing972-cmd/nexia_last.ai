@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TaskFlow - منظم المهام</title>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <!-- App Container -->
+    <div class="app">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none">
+                        <rect x="3" y="3" width="18" height="18" rx="3" fill="#2563eb" />
+                        <path d="M8 12l3 3 5-5" stroke="white" stroke-width="2" stroke-linecap="round" />
+                    </svg>
+                    <h1>TaskFlow</h1>
+                </div>
+            </div>
+
+            <nav class="nav-menu">
+                <a href="#" class="nav-item active" data-view="all">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M9 11l3 3L22 4" />
+                    </svg>
+                    <span>كل المهام</span>
+                    <span class="badge" id="allCount">0</span>
+                </a>
+                <a href="#" class="nav-item" data-view="today">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="4" width="18" height="18" rx="2" />
+                        <path d="M16 2v4M8 2v4M3 10h18" />
+                    </svg>
+                    <span>اليوم</span>
+                    <span class="badge" id="todayCount">0</span>
+                </a>
+                <a href="#" class="nav-item" data-view="focus">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10" />
+                        <path d="M12 6v6l4 2" />
+                    </svg>
+                    <span>بومودورو</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <button class="icon-btn" id="themeBtn" title="تبديل الوضع">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="5" />
+                        <path
+                            d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
+                    </svg>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Tasks View -->
+            <div class="view active" id="tasksView">
+                <header class="page-header">
+                    <div>
+                        <h2 class="page-title">مهامي</h2>
+                        <p class="page-subtitle">إدارة احترافية للمهام</p>
+                    </div>
+                    <button class="btn-primary" id="addTaskBtn">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M12 5v14M5 12h14" />
+                        </svg>
+                        مهمة جديدة
+                    </button>
+                </header>
+
+                <div class="tasks-wrapper">
+                    <div class="tasks-list" id="tasksList">
+                        <!-- Tasks render here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pomodoro View -->
+            <div class="view" id="focusView">
+                <header class="page-header">
+                    <h2 class="page-title">جلسة تركيز</h2>
+                </header>
+
+                <div class="focus-container">
+                    <div class="timer-card">
+                        <div class="timer-circle">
+                            <svg width="280" height="280">
+                                <circle cx="140" cy="140" r="130" class="timer-bg" />
+                                <circle cx="140" cy="140" r="130" class="timer-progress" id="timerCircle" />
+                            </svg>
+                            <div class="timer-inner">
+                                <div class="timer-time" id="timerTime">25:00</div>
+                                <div class="timer-label" id="timerLabel">وقت التركيز</div>
+                            </div>
+                        </div>
+
+                        <div class="timer-controls">
+                            <button class="btn-secondary" id="resetBtn">إعادة</button>
+                            <button class="btn-timer" id="startBtn">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                                    <polygon points="8 5 19 12 8 19" />
+                                </svg>
+                            </button>
+                            <button class="btn-secondary" id="skipBtn">تخطي</button>
+                        </div>
+
+                        <div class="timer-settings">
+                            <label>
+                                <span>عمل</span>
+                                <input type="number" id="workMin" value="25" min="1" max="60">
+                                <span>دق</span>
+                            </label>
+                            <label>
+                                <span>راحة</span>
+                                <input type="number" id="breakMin" value="5" min="1" max="30">
+                                <span>دق</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="sounds-card">
+                        <h3>أصوات التركيز</h3>
+                        <div class="sound-list">
+                            <div class="sound-item">
+                                <span>🌧️ مطر</span>
+                                <input type="range" min="0" max="100" value="0" class="sound-slider" data-sound="rain">
+                            </div>
+                            <div class="sound-item">
+                                <span>🌲 غابة</span>
+                                <input type="range" min="0" max="100" value="0" class="sound-slider"
+                                    data-sound="forest">
+                            </div>
+                            <div class="sound-item">
+                                <span>☕ كافيه</span>
+                                <input type="range" min="0" max="100" value="0" class="sound-slider" data-sound="cafe">
+                            </div>
+                            <div class="sound-item">
+                                <span>🌊 أمواج</span>
+                                <input type="range" min="0" max="100" value="0" class="sound-slider" data-sound="ocean">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Task Modal -->
+    <div class="modal" id="taskModal">
+        <div class="modal-overlay" onclick="closeModal()"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle">مهمة جديدة</h3>
+                <button class="icon-btn" onclick="closeModal()">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M18 6L6 18M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <input type="text" id="taskInput" placeholder="ما المهمة؟" class="input-lg" autocomplete="off">
+                </div>
+                <div class="form-group">
+                    <textarea id="taskDesc" placeholder="تفاصيل إضافية (اختياري)" rows="3"></textarea>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>الأولوية</label>
+                        <select id="taskPriority">
+                            <option value="low">منخفضة</option>
+                            <option value="medium" selected>متوسطة</option>
+                            <option value="high">عالية</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>التاريخ</label>
+                        <input type="date" id="taskDate">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="checkbox">
+                        <input type="checkbox" id="taskRecurring">
+                        <span>مهمة متكررة</span>
+                    </label>
+                </div>
+                <div class="recurring-options" id="recurringOptions" style="display: none;">
+                    <label>تكرار كل</label>
+                    <div class="days-grid" id="daysGrid">
+                        <button type="button" class="day-btn" data-day="0">أحد</button>
+                        <button type="button" class="day-btn" data-day="1">اثنين</button>
+                        <button type="button" class="day-btn" data-day="2">ثلاثاء</button>
+                        <button type="button" class="day-btn" data-day="3">أربعاء</button>
+                        <button type="button" class="day-btn" data-day="4">خميس</button>
+                        <button type="button" class="day-btn" data-day="5">جمعة</button>
+                        <button type="button" class="day-btn" data-day="6">سبت</button>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" onclick="closeModal()">إلغاء</button>
+                <button class="btn-primary" id="saveTaskBtn">حفظ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+    <script src="script.js"></script>
+</body>
+
+</html>
